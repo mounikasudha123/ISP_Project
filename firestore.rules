@@ -1,0 +1,113 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isStudentRole(data) {
+      return !('role' in data) || data.role == 'student';
+    }
+
+    function validProfile(profile) {
+      return profile is map
+        && profile.keys().hasOnly([
+          'name', 'college', 'graduationYear', 'preferredLanguage',
+          'dailyStudyGoal', 'placementTarget', 'darkMode'
+        ])
+        && profile.name is string
+        && profile.name.size() >= 2
+        && profile.name.size() <= 100
+        && profile.college is string
+        && profile.preferredLanguage is string
+        && profile.dailyStudyGoal is int
+        && profile.dailyStudyGoal >= 10
+        && profile.dailyStudyGoal <= 600
+        && profile.placementTarget is string
+        && profile.darkMode is bool;
+    }
+
+    function validState(state) {
+      return state is map
+        && state.keys().hasOnly([
+          'profile', 'completedTopicIds', 'topicNotes', 'problems',
+          'quizAttempts', 'taskCompletion', 'points', 'rewardedEvents',
+          'activityDates', 'enrolledCourses', 'completedLessons',
+          'currentLearningPosition', 'codingProgress', 'dailyActivity',
+          'studyPlans', 'recommendations', 'weakSubjects', 'weakTopics',
+          'bestQuizScore', 'latestQuizScore', 'failedQuizzes', 'passedQuizzes',
+          'courseCompletion'
+        ])
+        && validProfile(state.profile)
+        && state.completedTopicIds is list
+        && state.topicNotes is map
+        && state.problems is map
+        && state.quizAttempts is list
+        && state.taskCompletion is map
+        && state.points is int
+        && state.points >= 0
+        && state.rewardedEvents is list
+        && state.activityDates is list
+        && state.enrolledCourses is list
+        && state.completedLessons is list
+        && state.currentLearningPosition is string
+        && state.codingProgress is map
+        && state.dailyActivity is map
+        && state.studyPlans is map
+        && state.recommendations is list
+        && state.weakSubjects is list
+        && state.weakTopics is list
+        && state.bestQuizScore is int
+        && state.latestQuizScore is int
+        && state.failedQuizzes is int
+        && state.passedQuizzes is int
+        && state.courseCompletion is int
+        && state.courseCompletion >= 0
+        && state.courseCompletion <= 100;
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.email is string
+        && request.resource.data.displayName is string
+        && isStudentRole(request.resource.data)
+        && (!('profile' in request.resource.data) || validProfile(request.resource.data.profile))
+        && (!('state' in request.resource.data) || validState(request.resource.data.state));
+      allow delete: if false;
+
+      match /courseProgress/{courseId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      match /lessonProgress/{lessonId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      match /quizAttempts/{attemptId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      match /codingProgress/{problemId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      match /dailyActivity/{date} {
+        allow read, write: if isOwner(uid);
+      }
+
+      match /studyPlans/{planId} {
+        allow read, write: if isOwner(uid);
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
