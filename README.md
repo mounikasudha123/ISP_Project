@@ -56,6 +56,8 @@ npx firebase-tools deploy --only hosting,firestore:rules
 
 Firebase Hosting serves the Vite `dist` output and rewrites app routes to `index.html`.
 
+The GitHub Pages workflow also builds and deploys the app on every push to `main`. Once the workflow succeeds, the live site is available at <https://mounikasudha123.github.io/ISP_Project/>.
+
 ## Data and security notes
 
 - Firebase Auth owns passwords; PrepPath never writes passwords to Firestore or local storage.

@@ -8,6 +8,11 @@
     <title>PrepPath — Learn Smart. Practice Daily.</title>
   </head>
   <body>
+    <script>
+      const base = "/ISP_Project";
+      const route = new URLSearchParams(window.location.search).get("p");
+      if (route) history.replaceState(null, "", `${base}${route}`);
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
